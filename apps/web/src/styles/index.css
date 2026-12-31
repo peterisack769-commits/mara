@@ -807,8 +807,9 @@ table.mara-table tr:last-child td {
     display: none;
   }
   .market-row {
-    min-width: 118px;
-    padding: 8px 10px;
+    min-width: 138px;
+    flex-shrink: 0;
+    padding: 8px 11px;
     border: 1px solid var(--border-subtle);
     border-radius: 9px;
     background: var(--bg-surface);
