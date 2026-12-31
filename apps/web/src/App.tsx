@@ -5,9 +5,10 @@ import {
   Briefcase,
   Coins,
   Globe,
+  Menu,
+  Moon,
   Scale,
   Sun,
-  Moon,
   Terminal,
   TrendingUp,
   Wifi,
@@ -34,10 +35,12 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; short: string; icon: React.R
   { id: 'lab', label: 'Risk Lab', short: 'Lab', icon: <Scale size={17} /> }
 ];
 
-const MOBILE_TABS: NavTab[] = ['spot', 'perps', 'forex', 'predictions', 'portfolio', 'cli'];
+const MOBILE_PRIMARY_TABS: NavTab[] = ['spot', 'perps', 'forex', 'portfolio'];
+const MOBILE_MORE_TABS: NavTab[] = ['predictions', 'stocks', 'cli', 'lab'];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('spot');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const store = useMaraStore();
 
@@ -46,6 +49,7 @@ export default function App() {
   }, [theme]);
 
   const pnlUp = store.summary.totalPnl >= 0;
+  const isMoreActive = MOBILE_MORE_TABS.includes(activeTab);
 
   return (
     <div className="mara-shell">
@@ -81,14 +85,19 @@ export default function App() {
 
       {/* Top Status Bar */}
       <header className="mara-topbar">
+        <div className="mobile-brand">
+          <div className="mara-logo-mark">M</div>
+          <span className="mara-brand-name" style={{ fontSize: 14 }}>MARA</span>
+        </div>
+
         <div className="topbar-metrics">
           <div className="topbar-stat">
-            <span className="topbar-stat-label">Total Equity</span>
+            <span className="topbar-stat-label">Equity</span>
             <span className="topbar-stat-val mono">
               ${store.summary.totalEquity.toLocaleString(undefined, { maximumFractionDigits: 2 })}
             </span>
           </div>
-          <div className="topbar-stat">
+          <div className="topbar-stat topbar-stat-hide-mobile">
             <span className="topbar-stat-label">Available Cash</span>
             <span className="topbar-stat-val mono">
               ${store.summary.cashBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}
@@ -117,7 +126,7 @@ export default function App() {
             ) : (
               <WifiOff size={14} className="text-muted" />
             )}
-            <span>
+            <span className="feed-label">
               {store.feedMode === 'live'
                 ? store.liveConnected
                   ? 'Live Feed'
@@ -220,19 +229,52 @@ export default function App() {
         {activeTab === 'lab' && <RiskLab />}
       </main>
 
+      {/* Mobile More Desks Sheet */}
+      {moreOpen && (
+        <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="mobile-more-sheet" onClick={(e) => e.stopPropagation()}>
+            {NAV_ITEMS.filter((i) => MOBILE_MORE_TABS.includes(i.id)).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-more-item ${activeTab === item.id ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMoreOpen(false);
+                }}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-nav" aria-label="Mobile Navigation">
-        {NAV_ITEMS.filter((i) => MOBILE_TABS.includes(i.id)).map((item) => (
+        {NAV_ITEMS.filter((i) => MOBILE_PRIMARY_TABS.includes(i.id)).map((item) => (
           <button
             key={item.id}
             type="button"
-            className={activeTab === item.id ? 'active' : ''}
-            onClick={() => setActiveTab(item.id)}
+            className={activeTab === item.id && !moreOpen ? 'active' : ''}
+            onClick={() => {
+              setActiveTab(item.id);
+              setMoreOpen(false);
+            }}
           >
             {item.icon}
             <span>{item.short}</span>
           </button>
         ))}
+        <button
+          type="button"
+          className={moreOpen || isMoreActive ? 'active' : ''}
+          onClick={() => setMoreOpen((v) => !v)}
+        >
+          <Menu size={17} />
+          <span>More</span>
+        </button>
       </nav>
 
       {store.toast && (

@@ -101,7 +101,7 @@ export const SpotMarketTerminal: React.FC<SpotMarketTerminalProps> = ({
           <h2 className="panel-title">{title}</h2>
           <span className="pill pill-neutral">{filteredAssets.length}</span>
         </div>
-        <div style={{ padding: '10px 10px 6px' }}>
+        <div className="market-filter-wrap" style={{ padding: '10px 10px 6px' }}>
           <input
             className="input"
             placeholder="Filter ticker..."
