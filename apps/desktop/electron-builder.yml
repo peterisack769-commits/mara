@@ -1,0 +1,29 @@
+appId: com.mara.terminal
+productName: Mara
+copyright: Copyright © 2026 Mara
+directories:
+  output: dist
+files:
+  - main.cjs
+  - preload.cjs
+  - package.json
+  - from: ../web/dist
+    to: ../web/dist
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+mac:
+  category: public.app-category.finance
+  target:
+    - dmg
+    - zip
+linux:
+  category: Finance
+  target:
+    - AppImage
+    - deb

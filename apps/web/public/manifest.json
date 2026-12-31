@@ -1,0 +1,10 @@
+{
+  "name": "Mara Trading Simulator",
+  "short_name": "Mara",
+  "description": "Cross-platform paper trading simulator for Crypto Spot, Perps, Prediction Markets, and Stocks.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0e11",
+  "theme_color": "#0b0e11",
+  "orientation": "any"
+}

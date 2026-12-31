@@ -1,0 +1,26 @@
+{
+  "name": "mara-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mara — Unified Cross-Platform (Web, Desktop, Mobile) Crypto, Perps, Prediction Market & Stock Paper Trading Simulator",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@mara/web",
+    "dev:web": "npm run dev --workspace=@mara/web",
+    "dev:desktop": "npm run build:web && npm run dev --workspace=@mara/desktop",
+    "build": "npm run build:core && npm run build:web",
+    "build:core": "npm run build --workspace=@mara/core",
+    "build:web": "npm run build --workspace=@mara/web",
+    "dist:desktop": "npm run build && npm run dist --workspace=@mara/desktop",
+    "dist:win": "npm run build && npm run dist:win --workspace=@mara/desktop",
+    "dist:mac": "npm run build && npm run dist:mac --workspace=@mara/desktop",
+    "dist:linux": "npm run build && npm run dist:linux --workspace=@mara/desktop",
+    "mobile:sync": "npm run build && npm run sync --workspace=@mara/mobile",
+    "mobile:android": "npm run mobile:sync && npm run open:android --workspace=@mara/mobile",
+    "mobile:ios": "npm run mobile:sync && npm run open:ios --workspace=@mara/mobile",
+    "typecheck": "npm run typecheck --workspace=@mara/core && npm run typecheck --workspace=@mara/web"
+  }
+}
