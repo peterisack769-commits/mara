@@ -264,6 +264,28 @@ export async function fetchLiveCryptoTickers(
   }
 }
 
+/** Real one-minute candles for a crypto asset, or null when Binance cannot be reached. */
+export async function fetchLiveCandles(binanceSymbol: string, count = 90): Promise<Candle[] | null> {
+  try {
+    const res = await fetch(
+      `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=1m&limit=${count}`,
+      { signal: AbortSignal.timeout(4500) }
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<[number, string, string, string, string, string]>;
+    return rows.map(([time, open, high, low, close, volume]) => ({
+      time,
+      open: Number(open),
+      high: Number(high),
+      low: Number(low),
+      close: Number(close),
+      volume: Number(volume)
+    }));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Fetches active Polymarket prediction markets from public Gamma API.
  * Falls back to null if unreachable or CORS-restricted in browser.

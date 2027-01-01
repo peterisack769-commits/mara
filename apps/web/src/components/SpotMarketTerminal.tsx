@@ -8,8 +8,10 @@ import type {
   SpotHolding
 } from '@mara/core';
 import { CandlestickChart, formatPrice } from './CandlestickChart';
+import { PriceSource } from './PriceSource';
 
 interface SpotMarketTerminalProps {
+  live: boolean;
   title: string;
   assetClass: AssetClass;
   assets: MarketAsset[];
@@ -23,6 +25,7 @@ interface SpotMarketTerminalProps {
 }
 
 export const SpotMarketTerminal: React.FC<SpotMarketTerminalProps> = ({
+  live,
   title,
   assetClass,
   assets,
@@ -151,7 +154,7 @@ export const SpotMarketTerminal: React.FC<SpotMarketTerminalProps> = ({
                 </span>
                 {activeAsset.sector && <span className="pill pill-neutral">{activeAsset.sector}</span>}
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 }}>
                 <span className="chart-price-main mono">${formatPrice(activeAsset.price)}</span>
                 <span
                   className={`pill mono ${activeAsset.change24hPct >= 0 ? 'pill-up' : 'pill-down'}`}
@@ -159,6 +162,7 @@ export const SpotMarketTerminal: React.FC<SpotMarketTerminalProps> = ({
                   {activeAsset.change24hPct >= 0 ? '+' : ''}
                   {activeAsset.change24hPct.toFixed(2)}%
                 </span>
+                <PriceSource live={live} />
               </div>
             </div>
             <div style={{ display: 'flex', gap: 18, fontSize: 12 }}>

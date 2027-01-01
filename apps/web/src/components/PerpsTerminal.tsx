@@ -8,8 +8,10 @@ import {
   type PositionSide
 } from '@mara/core';
 import { CandlestickChart, formatPrice } from './CandlestickChart';
+import { PriceSource } from './PriceSource';
 
 interface PerpsTerminalProps {
+  cryptoLive: boolean;
   assets: MarketAsset[];
   candlesBySymbol: Record<string, Candle[]>;
   positions: PerpPosition[];
@@ -26,6 +28,7 @@ interface PerpsTerminalProps {
 }
 
 export const PerpsTerminal: React.FC<PerpsTerminalProps> = ({
+  cryptoLive,
   assets,
   candlesBySymbol,
   positions,
@@ -108,7 +111,7 @@ export const PerpsTerminal: React.FC<PerpsTerminalProps> = ({
                 </h1>
                 <span className="pill pill-neutral">Isolated Margin</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 }}>
                 <span className="chart-price-main mono">${formatPrice(activeAsset.price)}</span>
                 <span
                   className={`pill mono ${activeAsset.change24hPct >= 0 ? 'pill-up' : 'pill-down'}`}
@@ -116,6 +119,7 @@ export const PerpsTerminal: React.FC<PerpsTerminalProps> = ({
                   {activeAsset.change24hPct >= 0 ? '+' : ''}
                   {activeAsset.change24hPct.toFixed(2)}%
                 </span>
+                <PriceSource live={cryptoLive && activeAsset.assetClass === 'crypto'} />
               </div>
             </div>
             <div style={{ fontSize: 12, textAlign: 'right' }}>

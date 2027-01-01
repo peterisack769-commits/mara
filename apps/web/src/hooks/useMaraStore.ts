@@ -12,14 +12,17 @@ import {
   DEFAULT_STOCK_ASSETS,
   executeMaraCommand,
   executeSpotOrStockOrder,
+  fetchLiveCandles,
   fetchLiveCryptoTickers,
   fetchLivePolymarkets,
   generateInitialCandles,
   loadAccountState,
+  loadLastPrices,
   openPerpPosition,
   placeLimitOrder,
   processMarketTickTriggers,
   saveAccountState,
+  saveLastPrices,
   sellPredictionPosition,
   stepAssetPrice,
   stepPredictionMarket,
@@ -38,17 +41,34 @@ export interface ToastNotice {
   isError?: boolean;
 }
 
+/** The built-in assets at the last price we saw for each. */
+function startingAssets(): MarketAsset[] {
+  const last = loadLastPrices();
+  return [...DEFAULT_CRYPTO_ASSETS, ...DEFAULT_FOREX_ASSETS, ...DEFAULT_STOCK_ASSETS].map((a) => {
+    const price = last[a.symbol];
+    if (!price) return a;
+    const open24h = (a.open24h * price) / a.price;
+    return {
+      ...a,
+      price,
+      open24h,
+      high24h: Math.max(price, open24h),
+      low24h: Math.min(price, open24h)
+    };
+  });
+}
+
 export function useMaraStore() {
   const [account, setAccount] = useState<MaraAccountState>(() => loadAccountState());
   const [feedMode, setFeedMode] = useState<FeedMode>('live');
   const [liveConnected, setLiveConnected] = useState(false);
+  // False until the first price check has answered. Nothing trades or triggers before that
+  const [ready, setReady] = useState(false);
+  const [livePredictions, setLivePredictions] = useState(false);
+  const wasLive = useRef(false);
   const [toast, setToast] = useState<ToastNotice | null>(null);
 
-  const [assets, setAssets] = useState<MarketAsset[]>(() => [
-    ...DEFAULT_CRYPTO_ASSETS,
-    ...DEFAULT_FOREX_ASSETS,
-    ...DEFAULT_STOCK_ASSETS
-  ]);
+  const [assets, setAssets] = useState<MarketAsset[]>(startingAssets);
 
   const [predictions, setPredictions] = useState<PredictionMarket[]>(() => [
     ...DEFAULT_PREDICTION_MARKETS
@@ -56,7 +76,7 @@ export function useMaraStore() {
 
   const [candlesBySymbol, setCandlesBySymbol] = useState<Record<string, Candle[]>>(() => {
     const map: Record<string, Candle[]> = {};
-    for (const a of [...DEFAULT_CRYPTO_ASSETS, ...DEFAULT_FOREX_ASSETS, ...DEFAULT_STOCK_ASSETS]) {
+    for (const a of assets) {
       map[a.symbol] = generateInitialCandles(a.price, a.volatility);
     }
     return map;
@@ -95,9 +115,23 @@ export function useMaraStore() {
   useEffect(() => {
     if (feedMode !== 'live') {
       setLiveConnected(false);
+      wasLive.current = false;
+      setReady(true);
       return;
     }
     let cancelled = false;
+
+    // The chart starts on made-up history. Swap in the real one the first time we go live
+    const loadRealCandles = async (updates: Record<string, Partial<MarketAsset>>) => {
+      const loaded = await Promise.all(
+        DEFAULT_CRYPTO_ASSETS.map(async (a) => {
+          const price = updates[a.symbol]?.price ?? a.price;
+          const real = a.binanceSymbol ? await fetchLiveCandles(a.binanceSymbol) : null;
+          return [a.symbol, real ?? generateInitialCandles(price, a.volatility)] as const;
+        })
+      );
+      if (!cancelled) setCandlesBySymbol((prev) => ({ ...prev, ...Object.fromEntries(loaded) }));
+    };
 
     const syncLive = async () => {
       const cryptoUpdates = await fetchLiveCryptoTickers(DEFAULT_CRYPTO_ASSETS);
@@ -107,15 +141,21 @@ export function useMaraStore() {
         setAssets((prev) =>
           prev.map((a) => (cryptoUpdates[a.symbol] ? { ...a, ...cryptoUpdates[a.symbol] } : a))
         );
+        if (!wasLive.current) {
+          wasLive.current = true;
+          await loadRealCandles(cryptoUpdates);
+        }
       } else {
         setLiveConnected(false);
       }
+      if (!cancelled) setReady(true);
     };
 
     const syncPredictions = async () => {
       const liveMarkets = await fetchLivePolymarkets(10);
       if (!cancelled && liveMarkets && liveMarkets.length > 0) {
         setPredictions(liveMarkets);
+        setLivePredictions(true);
       }
     };
 
@@ -130,11 +170,13 @@ export function useMaraStore() {
 
   // Smooth tick loop for charts, simulated markets, and TP/SL/Liq/Limit triggers
   useEffect(() => {
+    if (!ready) return;
     const id = window.setInterval(() => {
       setAssets((prevAssets) => {
         const nextAssets = prevAssets.map((a) => {
           // In live mode, keep live crypto synced from API while giving subtle micro-ticks for forex/stocks or offline fallback
-          if (feedMode === 'live' && liveConnected && a.assetClass === 'crypto') {
+          // If a live feed drops, hold the last real price. Inventing moves could close somebody's trade
+          if (feedMode === 'live' && wasLive.current && a.assetClass === 'crypto') {
             return a;
           }
           return stepAssetPrice(a);
@@ -159,11 +201,15 @@ export function useMaraStore() {
         return nextAssets;
       });
 
-      setPredictions((prev) => prev.map((m) => stepPredictionMarket(m)));
+      if (!livePredictions) setPredictions((prev) => prev.map((m) => stepPredictionMarket(m)));
     }, 1500);
 
     return () => window.clearInterval(id);
-  }, [feedMode, liveConnected]);
+  }, [feedMode, liveConnected, ready, livePredictions]);
+
+  useEffect(() => {
+    if (ready) saveLastPrices(Object.fromEntries(assets.map((a) => [a.symbol, a.price])));
+  }, [ready, assets]);
 
   // Periodic equity curve snapshot
   useEffect(() => {
@@ -285,7 +331,7 @@ export function useMaraStore() {
         endDate: 'TBD',
         resolved: null
       };
-      setAccount((prev) => sellPredictionPosition(prev, positionId, market));
+      setAccount((prev: MaraAccountState) => sellPredictionPosition(prev, positionId, market));
       notify(`Closed ${pos.outcome} prediction position`);
     },
     [account.predictionPositions, predictionsById, notify]
@@ -348,6 +394,8 @@ export function useMaraStore() {
     feedMode,
     setFeedMode,
     liveConnected,
+    livePredictions,
+    ready,
     toast,
     submitSpotOrder,
     submitLimitOrder,

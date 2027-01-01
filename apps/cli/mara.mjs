@@ -44,6 +44,7 @@ async function main() {
     predictionsById[m.id] = m;
   }
 
+  console.log(live ? 'Crypto: live prices. Forex and stocks: simulated.' : 'Prices are simulated: no connection to the live feed.');
   const state = loadCliState();
   const result = executeMaraCommand(args, state, assetsBySymbol, predictionsById);
   if (result.state !== state) {

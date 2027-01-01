@@ -49,6 +49,7 @@ export default function App() {
   }, [theme]);
 
   const pnlUp = store.summary.totalPnl >= 0;
+  const cryptoLive = store.feedMode === 'live' && store.liveConnected;
   const isMoreActive = MOBILE_MORE_TABS.includes(activeTab);
 
   return (
@@ -148,8 +149,13 @@ export default function App() {
 
       {/* Main Content Workspace */}
       <main className="mara-main">
+        {!store.ready ? (
+          <p className="text-muted" style={{ padding: 32, textAlign: 'center' }}>Getting prices...</p>
+        ) : (
+          <>
         {activeTab === 'spot' && (
           <SpotMarketTerminal
+            live={cryptoLive}
             title="Crypto Spot"
             assetClass="crypto"
             assets={store.assets}
@@ -165,6 +171,7 @@ export default function App() {
 
         {activeTab === 'perps' && (
           <PerpsTerminal
+            cryptoLive={cryptoLive}
             assets={store.assets}
             candlesBySymbol={store.candlesBySymbol}
             positions={store.account.perpPositions}
@@ -176,6 +183,7 @@ export default function App() {
 
         {activeTab === 'forex' && (
           <SpotMarketTerminal
+            live={false}
             title="Forex & Metals"
             assetClass="forex"
             assets={store.assets}
@@ -191,6 +199,7 @@ export default function App() {
 
         {activeTab === 'stocks' && (
           <SpotMarketTerminal
+            live={false}
             title="Equities"
             assetClass="stock"
             assets={store.assets}
@@ -206,6 +215,7 @@ export default function App() {
 
         {activeTab === 'predictions' && (
           <PredictionsTerminal
+            live={store.livePredictions}
             markets={store.predictions}
             positions={store.account.predictionPositions}
             cashBalance={store.account.cashBalance}
@@ -227,6 +237,8 @@ export default function App() {
         {activeTab === 'cli' && <CommandTerminal onRunCommand={store.runCliCommand} />}
 
         {activeTab === 'lab' && <RiskLab />}
+          </>
+        )}
       </main>
 
       {/* Mobile More Desks Sheet */}

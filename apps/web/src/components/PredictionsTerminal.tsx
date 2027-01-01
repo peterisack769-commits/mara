@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import type { PredictionMarket, PredictionOutcome, PredictionPosition } from '@mara/core';
+import { PriceSource } from './PriceSource';
 
 interface PredictionsTerminalProps {
+  live: boolean;
   markets: PredictionMarket[];
   positions: PredictionPosition[];
   cashBalance: number;
@@ -11,6 +13,7 @@ interface PredictionsTerminalProps {
 }
 
 export const PredictionsTerminal: React.FC<PredictionsTerminalProps> = ({
+  live,
   markets,
   positions,
   cashBalance,
@@ -39,6 +42,7 @@ export const PredictionsTerminal: React.FC<PredictionsTerminalProps> = ({
         <div className="panel-header" style={{ flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h1 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Mara Prediction Markets</h1>
+            <PriceSource live={live} />
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {categories.map((cat) => (
                 <button
